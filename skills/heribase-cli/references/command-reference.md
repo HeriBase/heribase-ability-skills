@@ -63,11 +63,20 @@ heribase trial identify --front-img "<正面返回的fileUrl>" --back-img "<反�
 
 - 上传前向用户说明发送到 HeriBase 的具体照片和消耗匿名试用额度，已有同范围授权可继续。只使用 trial 返回的 URL。成功响应为 `{"ok":true,"result":{"fileUrl":"https://..."}}`。每次上传一张 JPEG、PNG 或 WebP，最多 10 MiB、4,000 万像素。HEIC/HEIF 需要先提供或在本地转换成支持的格式，保留原照片。
 - 双图流程须等两张都上传成功再识别。若一张上传失败，保留成功的 URL，用户选择重试时只补失败的一张。用户确认单图试用后才可使用同一个 URL，不能因双图上传失败自行切换。
-- 识别支持机制币，成功的 `result` 包含 `title`、`images`、`referenceImages`、`year`、`mintMark`、`price`、`attributes`、`obverseReverseInfo`。在当前对话展示真实字段，缺失信息明确标注。结果仅供试用展示，没有账号识别记录或收藏资产。不得据此编造 `identify_uri`、识别快照、收藏关联，或直接交给 `connector.py collect`。
+- 识别支持机制币。成功后按下方展示规则整理 `result`。试用结果没有账号识别记录或收藏资产。不得据此编造 `identify_uri`、识别快照、收藏关联，或直接交给 `connector.py collect`。
 - 试用在前台同步执行，复用已配置的 API 地址和语言，无需登录、daemon 或本地任务 ID。不要附加 `--mode async`、`--batch-id`、`--candidate-id`，也不调用账号 `identify eligibility` 作为试用前置检查。先识别用户选定的一枚；多枚时明确范围，逐枚执行并在首次失败时停下。
 - 失败时退出码为 1，stdout 返回 `{"ok":false,"error":{...}}`。`TRIAL_RATE_LIMITED` 携带可用的 `httpStatus`、`businessCode`、`retryAfterSeconds`。`42901`/`42902` 分别是单 IP 的上传/识别限额，`42903`/`42904` 是全站上传/识别限额。按实际返回说明等待时间或提供登录入口，保留已完成的结果。
 - 官网与 CLI 共享每日试用额度，当前默认每 IP 每日上传 12 张、识别 3 次，北京时间零点重置。实际可用情况以服务端为准，不能用本地次数推断剩余额度。每条命令总超时为 120 秒，Agent 应留出返回时间。失败或超时可能计入额度，遇到 `TRIAL_TIMEOUT`、`TRIAL_NETWORK_ERROR`、`TRIAL_RECOGNITION_FAILED`、`TRIAL_SERVICE_UNAVAILABLE` 或无效响应等错误均报告并停下，由用户决定是否重试或登录。不要自动重试、重启 daemon 或用账号接口绕过当前限额。
 - 用户要求保存收藏时，先引导登录，再按账号流程确认上传、识别和收藏范围。trial URL 与展示结果不自动转为账号资产。账号命令未授权时重新登录，不自动降级 trial 重发请求。
+
+### 试用识别结果展示
+
+在聊天中把成功响应的 `result` 整理成可核对的钱币资料：
+
+- 概览用 `title` 展示建议币种，再列 `year`（年份）、`mintMark`（铸记）及 `price.value` 和 `price.currency`。价格标为参考价，保留原币种和区间。
+- 展开 `attributes` 中有值的属性，例如发行国家或地区、面额、材质、重量、直径和边齿。用易读的字段名，保留数值和单位。关键字段缺失时标注“未返回”，其余空项省略。
+- 有 `obverseReverseInfo` 时，分别整理 `frontInfo` 和 `backInfo` 的 `labels`、`tags` 和 `detail`，展示币面铭文、图案、设计者等实际返回的参考特征，合并重复信息。单图试用标注“基于单张照片”，将币面资料写成候选币种的参考特征，避免暗示另一面已核对。
+- 用户可见的文字、表格和卡片均不得包含第三方链接，包括 PCGS、NGC、外部图源、引用和跳转按钮。省略 `images`、`referenceImages` 和币面 `img` 的 URL。名称、属性值或币面明细中夹带链接时，仅保留可读文字。若 PCGS 或 NGC 是实际返回的评级机构，可作为普通文字展示。
 
 ## 图片上传
 

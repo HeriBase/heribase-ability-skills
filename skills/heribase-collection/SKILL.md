@@ -1,37 +1,43 @@
 ---
 name: heribase-collection
 description: Identify a coin from photos. With all six HeriBase Skills installed, users without a HeriBase sign-in can try identification from one photo or both sides through a trial-capable CLI. Review matches, organize photos or spreadsheets, resume batches, and use signed-in collection actions after approval.
-compatibility: Python 3.9+; a desktop browser; companion heribase-workspace, heribase-task-package and heribase-cli skills.
+compatibility: Node.js 24+ and the companion heribase-cli skill for chat trial. Saved tasks and collections also use heribase-task-package and heribase-workspace, which require Python 3.9+. A browser is used for sign-in and the workbench.
 metadata:
   short-description: Identify coins from photos and review the results
 ---
 
 # HeriBase Collection
 
-To try your first coin, install all six HeriBase Skills using the [Quick start](https://github.com/HeriBase/heribase-ability-skills#quick-start), then attach a clear photo in your desktop agent. If you are not signed in and the bundled CLI supports trial, you can try that photo or add the other side. Review which photos will be sent. Sign in if you want an account identification record and a collection entry.
+## 先分流，再调用工具
 
-If this is the only HeriBase Skill installed, direct the user to the Quick start for the full bundle and initialization before using the companion skills below.
+**识别当前对话里的一枚钱币（例如发一张照片问“这是什么币”）时，先用随附 CLI 检查 HeriBase 登录状态。** 只有一张图也属于这个入口。若用户只是要识别，查状态前先留在当前对话；不要加载工作台流程、创建任务、调用 `connector.py` 或运行 `workspace.py start`。
 
-将用户提供的散图、目录、XLSX 及装盒评级币照片整理成可恢复的审核任务，自动匹配有充分依据的正反面，再经独立确认完成选定钱币的识别和可选收藏。用户只使用“添加钱币”这一入口，不先选择单枚、批量或手动模式；上传数量和资料类型由 Agent 判断。批量上传、自动配对、批量审核和批量识别继续保留。对用户描述正在处理的钱币、照片和结果，不暴露 Skill、Tool、内部 ID 或内部阶段名称。
+先读取同级 [HeriBase CLI Skill](../heribase-cli/SKILL.md)。HeriBase 线上操作只走 CLI。用实际安装目录里的 CLI 文件，避免调用 PATH 上可能较旧的同名命令。
 
-`heribase-task-package` 是本地任务数据的唯一契约来源；开始整理、恢复任务、持久化账号识别/审核/收藏结果或准备账号写入前，必须先阅读 [HeriBase 任务包 Skill](../heribase-task-package/SKILL.md) 及对应参考。`heribase-cli` 是唯一的 HeriBase 命令、鉴权和 JSON 契约来源；执行 CLI 前必须先阅读 [HeriBase CLI Skill](../heribase-cli/SKILL.md) 及相应的 [命令参考](../heribase-cli/references/command-reference.md)。不得直接请求 HeriBase 内部 HTTP API。
+```sh
+node "<实际 skills 根目录>/heribase-cli/bin/heribase" status --json
+```
 
-## 工作台外的登录分流与试用
+- `authenticated: false` 时进入下方聊天试用。工作台已开着、照片缺一面或没有任务键，都不改变这个分支。
+- `authenticated: true` 时进入账号流程。只有单面照片时，先在对话中请用户补另一面，再准备账号识别。
+- CLI 缺失时按 [Quick start](https://github.com/HeriBase/heribase-ability-skills#quick-start) 补齐安装。明确未配置时按 CLI Skill 初始化后重新查询。其他状态错误先排查，保留聊天入口。
 
-用户给出照片并要求识别时，先在当前对话使用 CLI 的 `status --json` 检查登录状态。只有有效响应中的 `authenticated: false` 才进入免登录试用；状态读取失败时先排查。已登录沿用下面的账号与任务流程。
+用户明确要求打开工作台、整理一批资料或续办已绑定的任务时，进入对应的工作台或任务流程。已有工作台页面不代表当前新照片属于其中的任务。
 
-未登录且 CLI 支持 trial 时，按本次选定钱币的照片分流：
+## 未登录时在聊天中试用
+
+用同一 CLI 执行 `trial --help`，或复用本次初始化的 `trial.supported: true`。确认支持后按本次选定钱币的照片分流。
 
 - **只有一张。** 先让用户选：“要把这张照片发给 HeriBase 直接试用识别，还是补一张另一面的照片再识别？” 用户已明确要求用这一张直接试用时，沿用已有选择和上传授权。选直接识别后，只上传这张一次，将返回的同一 `result.fileUrl` 同时传给 `--front-img` 和 `--back-img`。选补图时，等收到另一面再继续。
 - **已有正反面。** 核对同一枚钱币的两面和上传授权，分别上传，用各自的 `result.fileUrl` 识别。
 
-按 [免登录试用](../heribase-cli/references/command-reference.md#免登录试用) 执行。在当前对话展示结果及需核对的字段，单图结果注明“基于单张照片”。CLI 不支持 trial 时说明需要新版产物，并提供登录使用账号功能的选择。
+按 [免登录试用](../heribase-cli/references/command-reference.md#免登录试用) 执行。识别成功后，在对话中先给出建议币种，再展开 CLI 返回的年份、铸记、参考价、规格和币面特征。单图结果注明“基于单张照片”。回复和卡片均过滤 PCGS、NGC 等第三方链接，按 [试用识别结果展示](../heribase-cli/references/command-reference.md#试用识别结果展示) 整理字段。CLI 不支持 trial 时说明需要新版产物，并提供登录使用账号功能的选择。
 
-这条试用路径在工作台外完成，通过公开 CLI 命令执行，不调用账号 `identification-plan`、`connector.py identify` 或账号额度查询。trial 响应仅用于展示，没有可供账号收藏使用的识别记录。用户要求收藏时，先登录，再按账号流程取得正式识别结果和确认范围。多枚资料仍先按原有任务流程整理和核对，试用逐枚执行用户选定的范围，在限额或其他失败时停下。
+试用从授权上传到展示结果都在当前对话办理。试用不可用、限额或执行失败时，在对话中报告原因与可选下一步；不要自行切换工作台或账号识别。试用结果仅供展示。用户要求收藏时，先登录，再按账号流程取得正式识别结果和确认范围。多枚资料先按任务流程整理和核对，试用逐枚执行用户选定的范围，在首次失败时停下。
 
-## 默认入口：在当前对话办理
+## 账号识别、收藏与已保存任务
 
-账号办理、批量整理或恢复任务时，先阅读 [工作空间 Skill](../heribase-workspace/SKILL.md)。用户给出照片、目录或需要继续的对象后，由 Agent 整理资料、查询状态并连续调用受控能力；不要先打开管理首页，让用户创建任务、建立候选、生成计划或选择宿主会话。任务、原件和执行进度仍按原契约持久化。
+进入账号办理、批量整理或恢复任务后，阅读 [工作空间 Skill](../heribase-workspace/SKILL.md) 和 [HeriBase 任务包 Skill](../heribase-task-package/SKILL.md)。任务包是本地资料、用户决定与进度的唯一依据。由 Agent 整理资料、查询状态并连续调用受控能力。对用户描述照片和结果，无需让用户操作内部任务或计划。
 
 没有本次资料时，只请用户发送照片或需要处理的目录；不要使用当前工作目录、下载目录或其他历史任务代替。用户明确说“继续刚才那枚”时，复用当前对话已经绑定的任务键，先读最新状态；不把全局最近任务自动认作当前对象。无法唯一定位时只问需要继续哪一枚。
 

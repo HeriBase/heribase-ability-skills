@@ -1,7 +1,7 @@
 interface:
   display_name: "HeriBase Coin Identifier"
   short_description: "Identify coins from photos and review the results"
-  default_prompt: "Use $heribase-collection to identify this coin from its front and back photos and show me the result for review."
+  default_prompt: "Use $heribase-collection to identify this coin from my photo in chat and use the trial if I am signed out."
 
 policy:
   allow_implicit_invocation: true
