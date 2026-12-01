@@ -62,6 +62,7 @@ def check_environment(skills):
         checks.append({"name": "python", "ok": False, "detail": "无法运行 Python；请重新安装 Python 3.9+ 或运行 --install 修复私有环境"})
 
     node = shutil.which("node")
+    trial_supported = False
     try:
         version = _run([node, "--version"]) if node else None
         match = re.fullmatch(r"v?(\d+)\.\d+\.\d+", version.stdout.strip()) if version and version.returncode == 0 else None
@@ -74,10 +75,23 @@ def check_environment(skills):
             info = json.loads(result.stdout) if result.returncode == 0 else {}
             checks.append({"name": "cli", "ok": bool(info.get("version")),
                            "detail": str(info.get("version", "CLI 不可运行；请重新安装完整 skills"))})
+            if info.get("version"):
+                # 独立分发的 CLI 可能尚未更新且版本号相同，按公开帮助探测能力。
+                # 帮助查询不上传图片、不消耗试用额度，试用缺失也不阻断账号功能。
+                try:
+                    help_result = _run([node, str(bundle), "trial", "--help"])
+                    trial_supported = (help_result.returncode == 0
+                                       and "trial upload --file" in help_result.stdout
+                                       and "trial identify --front-img" in help_result.stdout)
+                except (OSError, subprocess.SubprocessError):
+                    pass
     except (OSError, subprocess.SubprocessError, ValueError, TypeError, AttributeError):
         checks.append({"name": "cli", "ok": False, "detail": "无法启动 Node.js 或随附 CLI；请确认 Node.js 24+ 和 bin/heribase 完整"})
     return {"ok": all(item["ok"] for item in checks), "checks": checks,
             "python": str(python), "cli": [node or "node", str(cli / "bin/heribase")],
+            "trial": {"supported": trial_supported,
+                      "detail": "支持免登录上传和识别试用" if trial_supported else
+                                "当前 CLI 未确认支持 trial；免登录试用需要维护方提供支持 trial 的新版产物"},
             "webOrganizer": {"codexInstalled": bool(shutil.which("codex")),
                 "note": "网页上传后的自动整理还需要已安装并登录的 Codex CLI；本检查不验证登录。"}}
 
@@ -162,17 +176,23 @@ def initialize(skills):
         return report
 
     authenticated = status["authenticated"]
+    trial_available = report["trial"]["supported"]
+    if authenticated:
+        next_step = "已检测到保存的登录状态，可以开始使用。"
+    elif trial_available:
+        next_step = "发来一枚机制币的正反面照片，核对上传范围后即可免登录试用识别；保存收藏等账户功能需要登录。"
+    else:
+        next_step = "你可以先整理钱币照片，或登录后使用账号识别；当前 CLI 需要更新才能免登录试用。"
     report["initialization"] = {"ok": True, "apiBaseUrl": status["api_base_url"],
                                 "authenticated": authenticated}
     report["onboarding"] = {
-        "message": "HeriBase 已安装并完成本地初始化。"
-                   + ("已检测到保存的登录状态，可以开始使用。" if authenticated else
-                      "你可以先整理钱币照片；在线识别、收藏、鉴定和行情查询需要登录。"),
-        "examples": ["帮我整理这些钱币照片，先让我核对正反面。",
+        "message": "HeriBase 已安装并完成本地初始化。" + next_step,
+        "examples": ["识别这枚钱币，先让我核对要上传的两张照片。",
+                     "帮我整理这些钱币照片，先让我核对正反面。",
                      "识别这枚钱币，结果确认后再加入收藏。",
                      "查看我的真人鉴定进度。",
                      "查看我正在追踪的钱币行情。"],
-        "loginPrompt": None if authenticated else "要现在登录吗？也可以先发照片，体验本地整理。",
+        "loginPrompt": None if authenticated or trial_available else "要现在登录使用账号功能吗？也可以先整理本地照片。",
     }
     return report
 

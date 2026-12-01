@@ -4,8 +4,8 @@
 
 - `heribase -h` / `heribase --help` 查看总览；`heribase <命令路径> --help`（也支持 `-h`）查看命令组或子命令帮助，无需配置和登录。例如 `heribase collection update --help`、`heribase file upload --help`、`heribase appraisals submit --help`。
 - 业务命令、任务命令和状态检查均追加 `--json`。
-- 每个业务操作可选 `--mode sync|async`，默认 `sync`。
-- CLI 自动通过本机 daemon 调度业务操作；不要直接调用 `__daemon` 或 `__worker` 内部入口。
+- 账号业务操作可选 `--mode sync|async`，默认 `sync`；trial 始终在前台同步执行。
+- CLI 自动通过本机 daemon 调度账号业务操作；不要直接调用 `__daemon` 或 `__worker` 内部入口。
 - 所有识别和收藏业务事实都以服务端响应为准。CLI 的本地 daemon 状态不是长期业务数据源；采用 `heribase-task-package` 时，要把精确 stdout JSON 与规范化投影双层保存，但不得把本地投影冒充服务端事实。
 - 已确认批量中的原子业务命令可追加 `--batch-id <id> --candidate-id <id>`。两者必须成对提供，仅保存到本地任务上下文和历史索引，绝不作为 Agent API 参数发送。标识仅允许字母、数字、`_` 与 `-`，最长 128 个字符。
 - CLI 对所有 `/agent/v1` 请求自动附带 `docs/api/agent_api.md` 3.9 定义的 Agent 创建来源 `User-Agent`：`AGENT/<harness>;AGENTVERSION/<CLI 版本>;OSVER/<系统名 版本>`。`harness` 会识别 OpenClaw、Hermes、OpenCode、Gemini CLI、Cursor Agent、Claude Code 和 Codex；未识别的 Harness 可通过 `HERIBASE_AGENT_HARNESS` 显式声明。业务 Skill 不得手工覆盖该请求头，也不得发送已废弃的 `APPVER`、`OS`、`DEVMODEL`、`NETWORK` 字段。
@@ -37,6 +37,25 @@ heribase api check --json
 - 输出分开报告 host 阶段和 API 阶段；API 错误会保留 HTTP 状态、服务端错误码或传输诊断。探测不创建本地业务任务，也不读取追踪位或其他业务数据。
 - `UNAUTHENTICATED` 表示 host/API 已可达但凭据未通过；`DOWNSTREAM_UNAVAILABLE` 应结合 DNS/TCP/TLS 与 fetch 诊断阶段判断。
 - 业务任务执行终态为 `failed`，且任务错误为 `DOWNSTREAM_UNAVAILABLE` 或传输详情包含 `UND_ERR_CONNECT_TIMEOUT` 时，同步命令以及后续 `task get/wait` 会自动补做一次该只读检查，并在任务结果中附加 `apiConnectivityCheck`。原任务错误会保留，业务请求不会因此重放；其他业务错误不触发检查。
+
+## 免登录试用
+
+在工作台外执行 `status --json`，仅当返回有效的 `authenticated: false` 时默认采用试用识别。先运行 `heribase trial --help` 或复用本次环境检查的 `trial.supported`，确认安装的产物支持以下两个命令。旧版 CLI 缺少能力时，向维护方说明需要支持 trial 的产物。
+
+```bash
+heribase trial --help
+heribase trial upload --file <正面本地路径> --json
+heribase trial upload --file <反面本地路径> --json
+heribase trial identify --front-img <正面返回的fileUrl> --back-img <反面返回的fileUrl> --json
+```
+
+- 用户核对要上传的正反面、图片发送到 HeriBase 和消耗匿名试用额度后，按已有授权执行。普通上传或账号识别的 URL 不能代替 trial 返回的 URL。成功响应为 `{"ok":true,"result":{"fileUrl":"https://..."}}`。每次上传一张 JPEG、PNG 或 WebP，最多 10 MiB、4,000 万像素。HEIC/HEIF 需要先提供或在本地转换成支持的格式，保留原照片。
+- 两面上传成功后，用各自 `result.fileUrl` 执行一次 `trial identify`，成功退出码为 0。某一面已成功时保留 URL，用户决定重试时只补失败的一面。两面未齐全时停止识别。
+- 识别支持机制币，成功的 `result` 包含 `title`、`images`、`referenceImages`、`year`、`mintMark`、`price`、`attributes`、`obverseReverseInfo`。在当前对话展示真实字段，缺失信息明确标注。结果仅供试用展示，没有账号识别记录或收藏资产。不得据此编造 `identify_uri`、识别快照、收藏关联，或直接交给 `connector.py collect`。
+- 试用在前台同步执行，复用已配置的 API 地址和语言，无需登录、daemon 或本地任务 ID。不要附加 `--mode async`、`--batch-id`、`--candidate-id`，也不调用账号 `identify eligibility` 作为试用前置检查。先识别用户选定的一枚；多枚时明确范围，逐枚执行并在首次失败时停下。
+- 失败时退出码为 1，stdout 返回 `{"ok":false,"error":{...}}`。`TRIAL_RATE_LIMITED` 携带可用的 `httpStatus`、`businessCode`、`retryAfterSeconds`。`42901`/`42902` 分别是单 IP 的上传/识别限额，`42903`/`42904` 是全站上传/识别限额。按实际返回说明等待时间或提供登录入口，保留已完成的结果。
+- 官网与 CLI 共享每日试用额度，当前默认每 IP 每日上传 12 张、识别 3 次，北京时间零点重置。实际可用情况以服务端为准，不能用本地次数推断剩余额度。每条命令总超时为 120 秒，Agent 应留出返回时间。失败或超时可能计入额度，遇到 `TRIAL_TIMEOUT`、`TRIAL_NETWORK_ERROR`、`TRIAL_RECOGNITION_FAILED`、`TRIAL_SERVICE_UNAVAILABLE` 或无效响应等错误均报告并停下，由用户决定是否重试或登录。不要自动重试、重启 daemon 或用账号接口绕过当前限额。
+- 用户要求保存收藏时，先引导登录，再按账号流程确认上传、识别和收藏范围。trial URL 与展示结果不自动转为账号资产。账号命令未授权时重新登录，不自动降级 trial 重发请求。
 
 ## 图片上传
 

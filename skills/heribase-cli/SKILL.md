@@ -1,6 +1,6 @@
 ---
 name: heribase-cli
-description: Install and initialize HeriBase skills, check runtime dependencies, and guide first use and login. Use the bundled CLI for authentication, image upload, coin identification, collection management, appraisal using existing credits, tracking, Daily Coin, App guides, local tasks, and machine-readable JSON results.
+description: Install and initialize HeriBase skills, check runtime dependencies, and guide first use. Use the bundled CLI for trial coin identification without sign-in, account authentication, image upload, collections, appraisal, tracking, Daily Coin, App guides, local tasks, and JSON results.
 compatibility: Installed HeriBase CLI; companion heribase-task-package is required for persistent coin workflows.
 metadata:
   short-description: Set up HeriBase and use its CLI
@@ -16,7 +16,7 @@ CLI Skill 本身绝不读取或修改 `~/.heribase` 中的文件。任务包例�
 
 用户要求安装、初始化或首次使用时，按 [安装与初始化](references/installation.md) 完整同级安装六个 skills，并在实际安装目录执行本 Skill 的 `scripts/setup.py --init`。由 Agent 连续完成环境检查、缺失依赖安装与配置初始化，不停在“文件已复制”，也不把剩余命令交给用户手工执行。Python/Node 等基础程序缺失时按安装说明补齐，再重跑。仅排查环境使用只读的 `--check`。
 
-`--init` 成功后，将返回的 `onboarding` 转成简短自然语言：说明本地准备完成，给出可以做的事情和直接对话示例。`initialization.authenticated` 为 false 时使用 `loginPrompt` 邀请现在登录，也允许先整理本地照片；不要把未登录报成初始化失败。为 true 时跳过登录邀请。若用户已有具体任务，简短提示后继续该任务，不重复完整欢迎引导。`ok` 为 false 时说明实际失败项并修复，不能报告初始化完成。
+`--init` 成功后，将返回的 `onboarding` 转成简短自然语言，说明本地准备完成并给出直接对话示例。`initialization.authenticated` 为 false 且 `trial.supported` 为 true 时，邀请用户发来一枚机制币的正反面照片试用识别。`trial.supported` 为 false 时说明当前 CLI 需要维护方提供新版产物才能试用，并使用 `loginPrompt` 提供账号功能入口。已登录则直接继续账号流程。用户已有具体任务时，简短提示后继续该任务。`ok` 为 false 时说明实际失败项并修复。
 
 检查输出的 `python` 是后续所有 HeriBase Python 脚本应使用的解释器；安装依赖后它指向本 Skill 的 `.venv`。不要重新使用缺少依赖的系统 Python。CLI 可直接通过 `node <本 Skill 绝对目录>/bin/heribase` 调用，下文的 `heribase` 命令均可替换为这个前缀，无须先改全局 PATH。Node.js 需要 24+；Windows 也采用同一 Node 调用方式。
 
@@ -24,8 +24,9 @@ CLI Skill 本身绝不读取或修改 `~/.heribase` 中的文件。任务包例�
 
 1. 先执行 `heribase status --json`。
 2. 首次使用由 `setup.py --init` 完成默认配置：仅当 CLI 明确返回未配置时，调用 `heribase configure --api-base-url https://api.heribase.com`。不要要求普通用户提供 API 地址，也不要把其他错误当作未配置。已有配置保持不变；用户需要自定义服务地址时才另行配置。
-3. `status` 返回本机保存的登录状态，不验证凭据是否过期；当前 CLI 执行该命令时可能启动或连接本地 daemon。初始化时将登录作为可选下一步；用户选择现在登录，或即将执行需要账户的在线操作且尚未登录时，由 Agent 运行 `heribase login` 并请用户完成浏览器认证，成功后再查 `status --json`。不要要求用户自己找命令，也不要替代用户认证。服务端返回未授权时重新引导登录。
-4. 所有业务、任务和诊断调用都使用 `--json`，只解析 stdout 中唯一的 JSON 文档；stderr 仅用于诊断，绝不从中提取业务结果。
+3. 在工作台外解析 `status` 的 `authenticated` 布尔值。为 false 且用户要识别钱币时，确认 CLI 支持 `trial --help` 中的上传和识别命令，按 [免登录试用](references/command-reference.md#免登录试用) 执行。为 true 时使用账号流程。`status` 执行失败或输出无效时先排查，不能当作未登录。状态只反映本机凭据，当前 CLI 可能启动或连接 daemon。
+4. 用户选择登录，或要保存收藏、查询鉴定或行情等账户操作时，由 Agent 运行 `heribase login`，请用户完成浏览器认证后再查 `status --json`。账号命令返回未授权时引导重新登录，避免自动切换 trial 重发一次识别。
+5. 所有业务、任务和诊断调用都使用 `--json`，只解析 stdout 中唯一的 JSON 文档；stderr 仅用于诊断，绝不从中提取业务结果。
 
 认证 token 仅由 CLI 保存于 `~/.heribase/auth.json`。不要将 token 传入命令、日志、提示词、临时文件或外部服务。
 
@@ -33,6 +34,7 @@ CLI Skill 本身绝不读取或修改 `~/.heribase` 中的文件。任务包例�
 
 ## 命令边界
 
+- 未登录试用在当前对话中直接执行 `trial upload` 和 `trial identify`，采用命令参考中的参数和失败处理。先核对用户授权的两张图片，复用各次成功上传的 `result.fileUrl`。试用只展示结果，保存收藏须登录后经账号识别取得正式记录。
 - 使用 `file upload` 将已获用户许可的本地图片上传；其 `fileUrl` 才能传给 `identify`。
 - `identify` 只接收正面和反面 URL，服务端同步识别后返回业务 `uri` 与只读资产关联结果。
 - `collection add`、`collection update`、`collection cancel` 都会变更服务器数据。任务工作流中只有在 `heribase-task-package` 已校验当前授权计划、payload 摘要、dataset revision、item version、审核决定和识别快照后才能调用；计划不存在、过期或不一致时必须拒绝。
@@ -49,7 +51,8 @@ CLI Skill 本身绝不读取或修改 `~/.heribase` 中的文件。任务包例�
 - 业务命令可使用 `--mode sync`（默认）或 `--mode async`。`sync` 会等待本地 daemon 完成；`async` 返回任务信息后可用 `heribase task wait <task-id> --json` 等待。
 - 对多个独立项目，记录每项的稳定本地 ID、attempt 和终态；发生部分失败时保留成功结果，仅在原确认范围内重试确定失败项。
 - `file upload` 使用 `/agent/v1/file/upload` 直接上传，不自动重试或切换到预签名链路。失败后按任务错误决定是否重试；`file pre-upload` 的过期 URL 不可复用。不要把上传成功但尚未识别的图片误记为已识别资产。
-- 遇到 `fetch failed`、本地连接被拒绝／重置或疑似 daemon 通信中断时，先保存原命令的错误上下文，并运行 `heribase daemon status --json`。只有 status 表明 daemon 未运行、异常，或 status 本身无法与 daemon 通信时，才依次运行一次 `heribase daemon stop --json` 与 `heribase daemon start --json`，然后再次检查 status；健康的 daemon 不得为了重试而随意重启。
+- trial 命令在前台同步执行。限额、超时、网络错误及其他失败均停止并报告，由用户选择等待、重试或登录使用账号版。试用错误不走 daemon 恢复和任务重试流程。
+- 账号命令遇到 `fetch failed`、本地连接被拒绝／重置或疑似 daemon 通信中断时，先保存原命令的错误上下文，并运行 `heribase daemon status --json`。只有 status 表明 daemon 未运行、异常，或 status 本身无法与 daemon 通信时，才依次运行一次 `heribase daemon stop --json` 与 `heribase daemon start --json`，然后再次检查 status；健康的 daemon 不得为了重试而随意重启。
 - daemon 恢复后，读取类命令可重试一次；识别、上传等未完成操作仍须受原有用户确认范围约束。识别、收藏写入、鉴定提交、追踪写入及收藏夹写入若在错误前可能已提交或终态不明确，必须先执行只读核验，标记 `reconcile_required`，不得因重启 daemon 而直接重试写入。
 - 遇到输入校验失败、未登录或权限错误时，说明问题并停下；不要猜测参数、编造 ID 或绕过确认。超时、崩溃或无法判断是否已写入时，记录为 `reconcile_required` 并先执行只读查询，不能盲目重试。
 

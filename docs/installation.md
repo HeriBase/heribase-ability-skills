@@ -38,13 +38,13 @@ python3 "<skills-dir>/heribase-cli/scripts/setup.py" --init
 py -3 "<skills-dir>\heribase-cli\scripts\setup.py" --init
 ```
 
-`ok: true` means initialization succeeded. If `authenticated` is false, you can still start by organizing photos. For online identification and account actions, ask your agent to help you sign in to HeriBase and complete the sign-in yourself in the browser. A saved sign-in can expire; sign in again if the service rejects it.
+`ok: true` means initialization succeeded. If `authenticated` is false and `trial.supported` is true, start with trial coin identification in chat. An older CLI may need an update from its maintainer to support trial. Sign in for account identification and collection actions, completing sign-in yourself in the browser. A saved sign-in can expire; sign in again if the service rejects it.
 
 For later Python commands, use the interpreter path returned by initialization. It is normally inside `heribase-cli/.venv`.
 
 ## 3. Start in chat or open the workbench
 
-For your first coin, attach a clear photo of each side and ask your agent to identify it with HeriBase. Sign in when asked and review the photos before submitting them. Check the result before deciding whether to save it to your collection. To start with a folder, ask your agent to pair the photos and show you the uncertain pairs.
+For your first coin, attach a clear photo of each side and ask your agent to identify it with HeriBase. Review the photos before submitting them. The agent checks sign-in status outside the workbench and uses trial commands in chat when you are not signed in and trial is available. Trial results are for display. Sign in and complete account identification to save a collection entry. To start with a folder, ask your agent to pair the photos and show you the uncertain pairs.
 
 Ask your agent to open the local workbench if you want to review the photos in a browser. Automatic sorting after upload in the workbench requires a signed-in [Codex CLI](https://developers.openai.com/codex/cli/). This is separate from your HeriBase sign-in. You can still start in chat with another compatible agent.
 
@@ -59,6 +59,6 @@ Your local tasks and HeriBase sign-in settings are stored under `.heribase` in y
 | Python modules are missing | Check that venv and pip are available, rerun `--init`, and use the `python` path it returns. |
 | Node is missing or too old | Install Node.js 24 or later, reopen the terminal and agent, and check `node --version`. |
 | The workbench does not automatically sort photos | Check that Codex CLI is installed and signed in. |
-| HeriBase says I am not signed in | Ask the agent to start HeriBase sign-in again; complete it in the browser. |
+| HeriBase says I am not signed in | Try identification in chat if trial is supported, or ask the agent to help you sign in for account features. |
 
 For a read-only environment check, replace `--init` with `--check`. When [reporting an issue](https://github.com/HeriBase/heribase-ability-skills/issues), include your operating system, agent, and the error with private information removed.

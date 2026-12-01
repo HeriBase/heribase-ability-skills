@@ -1,6 +1,6 @@
 ---
 name: heribase-collection
-description: Identify a coin from clear photos of its front and back. Install all six HeriBase Skills together and sign in to HeriBase for online identification. Use this skill to review a suggested match, organize coin photos or spreadsheets, resume a batch, or add, edit, or remove records from your collection after you approve the change.
+description: Identify a coin from clear front and back photos. With all six HeriBase Skills installed, users without a HeriBase sign-in can try identification through a trial-capable CLI. Review matches, organize photos or spreadsheets, resume batches, and use signed-in collection actions after approval.
 compatibility: Python 3.9+; a desktop browser; companion heribase-workspace, heribase-task-package and heribase-cli skills.
 metadata:
   short-description: Identify coins from photos and review the results
@@ -8,21 +8,29 @@ metadata:
 
 # HeriBase Collection
 
-To try your first coin, install all six HeriBase Skills using the [Quick start](https://github.com/HeriBase/heribase-ability-skills#quick-start), then attach a clear photo of each side in your desktop agent. Sign in to HeriBase and review which photos will be sent before starting identification. Check the suggested match in chat and save it only if you choose.
+To try your first coin, install all six HeriBase Skills using the [Quick start](https://github.com/HeriBase/heribase-ability-skills#quick-start), then attach a clear photo of each side in your desktop agent. Review which photos will be sent. If you are not signed in, use trial identification in chat when the bundled CLI supports it. Check the suggested match, then sign in if you want an account identification record and a collection entry.
 
 If this is the only HeriBase Skill installed, direct the user to the Quick start for the full bundle and initialization before using the companion skills below.
 
 将用户提供的散图、目录、XLSX 及装盒评级币照片整理成可恢复的审核任务，自动匹配有充分依据的正反面，再经独立确认完成选定钱币的识别和可选收藏。用户只使用“添加钱币”这一入口，不先选择单枚、批量或手动模式；上传数量和资料类型由 Agent 判断。批量上传、自动配对、批量审核和批量识别继续保留。对用户描述正在处理的钱币、照片和结果，不暴露 Skill、Tool、内部 ID 或内部阶段名称。
 
-`heribase-task-package` 是本地任务数据的唯一契约来源；开始整理、恢复任务、持久化识别/审核/收藏结果或准备线上写入前，必须先阅读 [HeriBase 任务包 Skill](../heribase-task-package/SKILL.md) 及对应参考。`heribase-cli` 是唯一的 HeriBase 命令、鉴权和 JSON 契约来源；执行 CLI 前必须阅读 [HeriBase CLI Skill](../heribase-cli/SKILL.md) 及相应的 [命令参考](../heribase-cli/references/command-reference.md)。不得直接请求 HeriBase 内部 HTTP API。
+`heribase-task-package` 是本地任务数据的唯一契约来源；开始整理、恢复任务、持久化账号识别/审核/收藏结果或准备账号写入前，必须先阅读 [HeriBase 任务包 Skill](../heribase-task-package/SKILL.md) 及对应参考。`heribase-cli` 是唯一的 HeriBase 命令、鉴权和 JSON 契约来源；执行 CLI 前必须先阅读 [HeriBase CLI Skill](../heribase-cli/SKILL.md) 及相应的 [命令参考](../heribase-cli/references/command-reference.md)。不得直接请求 HeriBase 内部 HTTP API。
+
+## 工作台外的登录分流与试用
+
+用户给出照片并要求识别时，先在当前对话使用 CLI 的 `status --json` 检查登录状态。只有有效响应中的 `authenticated: false` 才进入免登录试用；状态读取失败时先排查。已登录沿用下面的账号与任务流程。
+
+未登录且 CLI 支持 trial 时，先核对这枚机制币的正反面和上传授权，再按 [免登录试用](../heribase-cli/references/command-reference.md#免登录试用) 分别执行两次 `trial upload`，将真实返回的 URL 交给一次 `trial identify`。直接在当前对话展示结果和需要核对的字段，邀请用户继续体验或登录保存收藏。CLI 不支持 trial 时说明需要新版产物，并提供登录使用账号功能的选择。
+
+这条试用路径在工作台外完成，通过公开 CLI 命令执行，不调用账号 `identification-plan`、`connector.py identify` 或账号额度查询。trial 响应仅用于展示，没有可供账号收藏使用的识别记录。用户要求收藏时，先登录，再按账号流程取得正式识别结果和确认范围。多枚资料仍先按原有任务流程整理和核对，试用逐枚执行用户选定的范围，在限额或其他失败时停下。
 
 ## 默认入口：在当前对话办理
 
-先阅读 [工作空间 Skill](../heribase-workspace/SKILL.md)。用户给出照片、目录或需要继续的对象后，由 Agent 整理资料、查询状态并连续调用受控能力；不要先打开管理首页，让用户创建任务、建立候选、生成计划或选择宿主会话。任务、原件和执行进度仍按原契约持久化。
+账号办理、批量整理或恢复任务时，先阅读 [工作空间 Skill](../heribase-workspace/SKILL.md)。用户给出照片、目录或需要继续的对象后，由 Agent 整理资料、查询状态并连续调用受控能力；不要先打开管理首页，让用户创建任务、建立候选、生成计划或选择宿主会话。任务、原件和执行进度仍按原契约持久化。
 
 没有本次资料时，只请用户发送照片或需要处理的目录；不要使用当前工作目录、下载目录或其他历史任务代替。用户明确说“继续刚才那枚”时，复用当前对话已经绑定的任务键，先读最新状态；不把全局最近任务自动认作当前对象。无法唯一定位时只问需要继续哪一枚。
 
-### 统一用户流程：给资料 → 自动整理 → 确认识别 → 核对后收藏
+### 账号用户流程：给资料 → 自动整理 → 确认识别 → 核对后收藏
 
 1. **给照片。** 先查看本次图片，按下方全量图片配对方法判断同币归属和方向，不要求用户预先命名或手工分好正反面。已有充分依据时由 Agent 完成匹配；只有缺图、方向不明或竞争配对无法消除时才展示具体疑问，不能依文件先后强行指定。用户已明确给出的正反面可通过同级 `heribase-workspace/scripts/connector.py prepare --obverse <正面绝对路径> --reverse <反面绝对路径>` 一次归档并建立配对；名称自动产生，无需用户填写。自动推定的配对仍遵守原有置信度和审核契约，不能用此快捷命令伪装成人工确认。`prepare` 不上传到远端，也不识别或收藏。
 2. **开始识别。** 用 `connector.py identification-plan --task-key <key>` 获取当前精确范围与账户绑定。展示正反面、图片将上传到 HeriBase、服务实际返回的费用/额度，以及当前未知项；在用户已授权这些对象和实际动作后，才用 `identify --confirmed` 提交该次预览的 revision、hash 和稳定 commandId。已有同范围明确授权不重复询问。

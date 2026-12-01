@@ -33,6 +33,8 @@ class SetupTests(unittest.TestCase):
             value = "v24.15.0"
         elif "version" in argv:
             value = '{"version":"1.0.1"}'
+        elif argv[-2:] == ["trial", "--help"]:
+            value = "Usage:\n  heribase trial upload --file <local-path> [--json]\n  heribase trial identify --front-img <url> --back-img <url> [--json]\n"
         else:
             value = json.dumps({"python":"3.11.15", "missing":[]})
         return subprocess.CompletedProcess(argv, 0, value, "")
@@ -47,7 +49,8 @@ class SetupTests(unittest.TestCase):
         self.assertEqual(sorted(str(p) for p in self.root.rglob("*")), before)
         calls = [call.args[0] for call in run.call_args_list]
         self.assertIn(["node", str(self.cli / "bin/heribase"), "version", "--json"], calls)
-        self.assertFalse(any("login" in call or "status" in call for call in calls))
+        self.assertFalse(any("login" in call or "status" in call or "upload" in call or "identify" in call for call in calls))
+        self.assertTrue(result["trial"]["supported"])
 
     def test_missing_skills_and_old_node_are_reported(self):
         (self.root / "heribase-appraisal/SKILL.md").unlink()
@@ -134,13 +137,29 @@ class SetupTests(unittest.TestCase):
         self.assertEqual(report["initialization"], {
             "ok": True, "apiBaseUrl": "https://api.heribase.com", "authenticated": False,
         })
-        self.assertTrue(report["onboarding"]["loginPrompt"])
+        self.assertTrue(report["trial"]["supported"])
+        self.assertIsNone(report["onboarding"]["loginPrompt"])
         self.assertTrue(report["onboarding"]["examples"])
         self.assertNotIn("do-not-forward", json.dumps(report))
         self.assertTrue((self.cli / "bin/heribase.cmd").is_file())
         calls = [call.args[0] for call in run.call_args_list]
         self.assertIn(["node", str(self.cli / "bin/heribase"), "status", "--json"], calls)
         self.assertFalse(any("login" in call or "configure" in call or "pip" in call for call in calls))
+
+    def test_init_with_older_cli_does_not_offer_unavailable_trial(self):
+        for returncode, output in [(1, "Usage: heribase identify --front-img <url>"),
+                                   (0, "Usage: heribase trial upload --file <path>")]:
+            with self.subTest(returncode=returncode):
+                def process(argv, **kwargs):
+                    if argv[-2:] == ["trial", "--help"]:
+                        return subprocess.CompletedProcess(argv, returncode, output, "")
+                    return self.status_process()(argv, **kwargs)
+                code, report, errors, run = self.initialize(process)
+                self.assertEqual(code, 0, errors)
+                self.assertFalse(report["trial"]["supported"])
+                self.assertTrue(report["trial"]["detail"])
+                self.assertTrue(report["onboarding"]["loginPrompt"])
+                self.assertFalse(any("upload" in call.args[0] or "identify" in call.args[0] for call in run.call_args_list))
 
     def test_init_preserves_existing_api_and_skips_login_prompt(self):
         code, report, errors, run = self.initialize(self.status_process(True, "https://custom.example.test"))

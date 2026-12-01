@@ -74,14 +74,15 @@ py -3 "<skills-dir>\heribase-cli\scripts\setup.py" --init
 这个命令可以重复运行，会依次：
 
 - 检查六个 skills、Python、Node.js 和随附 CLI。
+- 通过 `trial --help` 检查当前 CLI 的免登录试用能力，结果放在 `trial.supported`，帮助查询不消耗额度。
 - 缺少 Python 依赖时在 `heribase-cli/.venv` 安装，再次检查；依赖齐全时跳过下载。
 - 检查随附 CLI 文件并准备 Windows `heribase.cmd`；通过 Node 执行，不修改 CLI 产物。
 - 调用随附 CLI 的 `status --json`；仅当 CLI 明确返回未配置时，执行 `configure --api-base-url https://api.heribase.com` 并重新查询状态。已有配置或其他错误不会触发覆盖。
 - 返回 `initialization` 和 `onboarding`，供 Agent 生成友好提示。
 
-`ok: true` 表示环境和本地初始化均成功，`authenticated: false` 只表示需要登录。失败时按 `checks`、`initialization.error` 或顶层 `error` 修复，不把部分完成说成全部成功。脚本不会安装系统 Python、Node 或 Git；这些程序缺失时由安装 Agent 按上一节补齐。
+`ok: true` 表示环境和本地初始化均成功。`authenticated: false` 且 `trial.supported: true` 时，可以在当前对话免登录试用识别。旧 CLI 缺少 trial 时保留账号功能并报告需要维护方提供新版产物。失败时按 `checks`、`initialization.error` 或顶层 `error` 修复。脚本不会安装系统 Python、Node 或 Git；这些程序缺失时由安装 Agent 按上一节补齐。
 
-仅排障时执行 `setup.py --check`：它只查询环境和 CLI 版本，不创建配置。需要单独重装 Python 依赖时可用 `--install`，随后执行 `--init` 完成初始化。
+仅排障时执行 `setup.py --check`：它查询环境、CLI 版本和 trial 帮助，不创建配置或发送试用请求。需要单独重装 Python 依赖时可用 `--install`，随后执行 `--init` 完成初始化。
 
 **后续所有 HeriBase Python 命令使用检查输出中的 `python` 绝对路径。** 安装后通常是：
 
@@ -94,7 +95,7 @@ py -3 "<skills-dir>\heribase-cli\scripts\setup.py" --init
 
 CLI 已包含在 `heribase-cli/bin/heribase` 中，它是 JavaScript 文件。直接用 Node 启动，无需复制另一个 CLI，也无需修改全局 PATH。
 
-`--init` 已通过 CLI 初始化默认 API `https://api.heribase.com`，普通用户无需提供地址或执行 `configure`。登录放在使用引导中：已有登录状态则跳过；未登录时询问是否现在登录，也允许先做本地整理，等在线操作前再引导。用户选择登录后，由 Agent 运行下列命令，浏览器认证由用户完成。
+`--init` 已通过 CLI 初始化默认 API `https://api.heribase.com`，普通用户无需提供地址或执行 `configure`。未登录且 CLI 支持 trial 时，先在当前对话提供免登录试用，按 [试用命令参考](command-reference.md#免登录试用) 上传两面照片并识别。需要收藏等账户操作，或用户选择使用账号版时再引导登录。已有登录状态则直接继续账号流程。用户选择登录后，由 Agent 运行下列命令，浏览器认证由用户完成。
 
 macOS/Linux：
 
@@ -120,17 +121,17 @@ node "$skillsDir\heribase-cli\bin\heribase" status --json
 
 ## 4. 给用户一个简短引导
 
-初始化通过后，Agent 应根据实际结果回复，使用 `onboarding` 中的提示和示例，不直接粘贴整段检查 JSON、内部目录或脚本参数。例如首次安装且未登录时：
+初始化通过后，Agent 应根据实际结果回复，使用 `onboarding` 中的提示和示例，不直接粘贴整段检查 JSON、内部目录或脚本参数。例如未登录且 `trial.supported: true` 时：
 
 > HeriBase 已安装并初始化完成！
 >
-> 我可以帮你整理钱币照片、识别钱币并加入收藏，还能查看真人鉴定进度和追踪行情。
+> 发来一枚机制币的正反面照片，就可以先免登录试用识别。上传前我会和你核对图片及试用范围。
 >
-> 你可以直接说：“帮我整理这些钱币照片”，或发来正反面照片说：“识别这枚钱币”。
+> 你可以直接说“识别这枚钱币”，也可以让我先整理一批照片。
 >
-> 要现在登录吗？也可以先发照片体验本地整理，在线识别和收藏前再登录。
+> 想保存收藏或使用鉴定、行情等账户功能时，我再带你登录。
 
-已保存登录状态时，将最后一句改为“已检测到保存的登录状态，发来照片或告诉我想做什么即可。”不要再次要求登录。用户已经给出具体任务时，简短说明准备完成并继续原任务。初始化失败时只说明失败原因和接下来的处理，不输出上述成功文案。
+已保存登录状态时，说明“已检测到保存的登录状态，发来照片或告诉我想做什么即可”。旧 CLI 不支持 trial 时按 `trial.detail` 说明能力缺口并提供账号登录入口。用户已经给出具体任务时，简短说明准备完成并继续原任务。初始化失败时说明失败原因和接下来的处理。
 
 ## 5. 开始使用
 

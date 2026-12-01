@@ -2,7 +2,7 @@
 
 **Identify a coin from two photos. Build a collection as you go.**
 
-Give Codex, Claude Code, or another compatible desktop agent a photo of each side of a coin. After you sign in to HeriBase and approve the photos, review the suggested match in chat and decide whether to save it. You can also organize a folder of coin photos or a spreadsheet, flag missing photos, and resume your work later.
+Give Codex, Claude Code, or another compatible desktop agent a photo of each side of a coin. Approve the photos, then try identification in chat without signing in when your HeriBase CLI supports `trial`. Sign in when you want an account identification record and a collection entry. You can also organize a folder of coin photos or a spreadsheet, flag missing photos, and resume your work later.
 
 **[Identify your first coin](#identify-one-coin-and-decide-whether-to-save-it)** · [Quick start](#quick-start) · [See the workflow](#from-five-photos-to-three-coin-records) · [HeriBase website](https://www.heribase.com/) · [What's new](CHANGELOG.md)
 
@@ -38,7 +38,7 @@ Copy this into Codex, Claude Code, or another desktop agent that supports Skills
 ```text
 Install all six HeriBase Skills from https://github.com/HeriBase/heribase-ability-skills.
 Follow the README: copy the skills into my agent's Skills directory and run setup.py --init.
-When setup is ready, help me identify my first coin from photos of both sides. Let me finish any HeriBase sign-in in the browser.
+When setup is ready, check my HeriBase sign-in status. If I am not signed in and the CLI supports trial, help me try identification in chat from photos of both sides. Guide me to sign in when I want account features.
 ```
 
 <details>
@@ -72,7 +72,7 @@ For Claude Code, Gemini CLI, or OpenCode, replace `codex` with `claude-code`, `g
 
 ### Identify one coin and decide whether to save it
 
-After [setup](#quick-start), attach a clear photo of each side and paste the prompt below. Sign in to HeriBase when asked, then review the photos before submitting them. Check the suggested year, denomination, and mint mark or reference value if available. You can stop after reviewing the result or choose to save it to your collection.
+After [setup](#quick-start), attach a clear photo of each side and paste the prompt below. Review the photos before submitting them. If you are not signed in, the agent uses trial identification in chat when supported. Check the suggested year, denomination, and mint mark or reference value if available. To save a trial result, sign in and continue through account identification and collection confirmation.
 
 ```text
 Identify this coin from these two photos with HeriBase. Show me the suggested match and what I should check before saving it.
@@ -118,7 +118,7 @@ For coins already in HeriBase, you can also check the latest available prices fo
 
 **Do I need to sign in before I try it?**
 
-You can pair the sample photos first. Sign in to HeriBase when you are ready to identify coins online or use your account. Depending on the agent you choose, its provider may process the images you give it.
+You can organize photos and try coin identification in chat without signing in if your CLI supports `trial`. Trial uploads and identification share daily limits with the website. Sign in for account identification and collection actions. Initialization reports `trial.supported`; an older bundled CLI needs an update from its maintainer to offer trial. Depending on the agent you choose, its provider may process the images you give it.
 
 **Can I stay in my agent chat?**
 
