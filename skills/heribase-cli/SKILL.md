@@ -16,7 +16,7 @@ CLI Skill 本身绝不读取或修改 `~/.heribase` 中的文件。任务包例�
 
 用户要求安装、初始化或首次使用时，按 [安装与初始化](references/installation.md) 完整同级安装六个 skills，并在实际安装目录执行本 Skill 的 `scripts/setup.py --init`。由 Agent 连续完成环境检查、缺失依赖安装与配置初始化，不停在“文件已复制”，也不把剩余命令交给用户手工执行。Python/Node 等基础程序缺失时按安装说明补齐，再重跑。仅排查环境使用只读的 `--check`。
 
-`--init` 成功后，将返回的 `onboarding` 转成简短自然语言，说明本地准备完成并给出直接对话示例。`initialization.authenticated` 为 false 且 `trial.supported` 为 true 时，邀请用户发来一枚机制币的正反面照片试用识别。`trial.supported` 为 false 时说明当前 CLI 需要维护方提供新版产物才能试用，并使用 `loginPrompt` 提供账号功能入口。已登录则直接继续账号流程。用户已有具体任务时，简短提示后继续该任务。`ok` 为 false 时说明实际失败项并修复。
+`--init` 成功后，将返回的 `onboarding` 转成简短自然语言，说明本地准备完成并给出直接对话示例。`initialization.authenticated` 为 false 且 `trial.supported` 为 true 时，邀请用户发来机制币照片试用识别，只有一面时可选直接试用或补图。`trial.supported` 为 false 时说明当前 CLI 需要维护方提供新版产物才能试用，并使用 `loginPrompt` 提供账号功能入口。已登录则直接继续账号流程。用户已有具体任务时，简短提示后继续该任务。`ok` 为 false 时说明实际失败项并修复。
 
 检查输出的 `python` 是后续所有 HeriBase Python 脚本应使用的解释器；安装依赖后它指向本 Skill 的 `.venv`。不要重新使用缺少依赖的系统 Python。CLI 可直接通过 `node <本 Skill 绝对目录>/bin/heribase` 调用，下文的 `heribase` 命令均可替换为这个前缀，无须先改全局 PATH。Node.js 需要 24+；Windows 也采用同一 Node 调用方式。
 
@@ -34,7 +34,7 @@ CLI Skill 本身绝不读取或修改 `~/.heribase` 中的文件。任务包例�
 
 ## 命令边界
 
-- 未登录试用在当前对话中直接执行 `trial upload` 和 `trial identify`，采用命令参考中的参数和失败处理。先核对用户授权的两张图片，复用各次成功上传的 `result.fileUrl`。试用只展示结果，保存收藏须登录后经账号识别取得正式记录。
+- 未登录试用在当前对话中使用 `trial upload` 和 `trial identify`。用户选择用单张照片直接试用时，上传一次，将同一 `result.fileUrl` 传给两个图片参数。双图使用各自的 URL。按命令参考核对上传授权和处理失败。试用只展示结果，保存收藏须登录后经账号识别取得正式记录。
 - 使用 `file upload` 将已获用户许可的本地图片上传；其 `fileUrl` 才能传给 `identify`。
 - `identify` 只接收正面和反面 URL，服务端同步识别后返回业务 `uri` 与只读资产关联结果。
 - `collection add`、`collection update`、`collection cancel` 都会变更服务器数据。任务工作流中只有在 `heribase-task-package` 已校验当前授权计划、payload 摘要、dataset revision、item version、审核决定和识别快照后才能调用；计划不存在、过期或不一致时必须拒绝。

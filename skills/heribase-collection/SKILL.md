@@ -1,6 +1,6 @@
 ---
 name: heribase-collection
-description: Identify a coin from clear front and back photos. With all six HeriBase Skills installed, users without a HeriBase sign-in can try identification through a trial-capable CLI. Review matches, organize photos or spreadsheets, resume batches, and use signed-in collection actions after approval.
+description: Identify a coin from photos. With all six HeriBase Skills installed, users without a HeriBase sign-in can try identification from one photo or both sides through a trial-capable CLI. Review matches, organize photos or spreadsheets, resume batches, and use signed-in collection actions after approval.
 compatibility: Python 3.9+; a desktop browser; companion heribase-workspace, heribase-task-package and heribase-cli skills.
 metadata:
   short-description: Identify coins from photos and review the results
@@ -8,7 +8,7 @@ metadata:
 
 # HeriBase Collection
 
-To try your first coin, install all six HeriBase Skills using the [Quick start](https://github.com/HeriBase/heribase-ability-skills#quick-start), then attach a clear photo of each side in your desktop agent. Review which photos will be sent. If you are not signed in, use trial identification in chat when the bundled CLI supports it. Check the suggested match, then sign in if you want an account identification record and a collection entry.
+To try your first coin, install all six HeriBase Skills using the [Quick start](https://github.com/HeriBase/heribase-ability-skills#quick-start), then attach a clear photo in your desktop agent. If you are not signed in and the bundled CLI supports trial, you can try that photo or add the other side. Review which photos will be sent. Sign in if you want an account identification record and a collection entry.
 
 If this is the only HeriBase Skill installed, direct the user to the Quick start for the full bundle and initialization before using the companion skills below.
 
@@ -20,7 +20,12 @@ If this is the only HeriBase Skill installed, direct the user to the Quick start
 
 用户给出照片并要求识别时，先在当前对话使用 CLI 的 `status --json` 检查登录状态。只有有效响应中的 `authenticated: false` 才进入免登录试用；状态读取失败时先排查。已登录沿用下面的账号与任务流程。
 
-未登录且 CLI 支持 trial 时，先核对这枚机制币的正反面和上传授权，再按 [免登录试用](../heribase-cli/references/command-reference.md#免登录试用) 分别执行两次 `trial upload`，将真实返回的 URL 交给一次 `trial identify`。直接在当前对话展示结果和需要核对的字段，邀请用户继续体验或登录保存收藏。CLI 不支持 trial 时说明需要新版产物，并提供登录使用账号功能的选择。
+未登录且 CLI 支持 trial 时，按本次选定钱币的照片分流：
+
+- **只有一张。** 先让用户选：“要把这张照片发给 HeriBase 直接试用识别，还是补一张另一面的照片再识别？” 用户已明确要求用这一张直接试用时，沿用已有选择和上传授权。选直接识别后，只上传这张一次，将返回的同一 `result.fileUrl` 同时传给 `--front-img` 和 `--back-img`。选补图时，等收到另一面再继续。
+- **已有正反面。** 核对同一枚钱币的两面和上传授权，分别上传，用各自的 `result.fileUrl` 识别。
+
+按 [免登录试用](../heribase-cli/references/command-reference.md#免登录试用) 执行。在当前对话展示结果及需核对的字段，单图结果注明“基于单张照片”。CLI 不支持 trial 时说明需要新版产物，并提供登录使用账号功能的选择。
 
 这条试用路径在工作台外完成，通过公开 CLI 命令执行，不调用账号 `identification-plan`、`connector.py identify` 或账号额度查询。trial 响应仅用于展示，没有可供账号收藏使用的识别记录。用户要求收藏时，先登录，再按账号流程取得正式识别结果和确认范围。多枚资料仍先按原有任务流程整理和核对，试用逐枚执行用户选定的范围，在限额或其他失败时停下。
 

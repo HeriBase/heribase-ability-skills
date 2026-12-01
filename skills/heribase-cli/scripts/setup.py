@@ -180,14 +180,14 @@ def initialize(skills):
     if authenticated:
         next_step = "已检测到保存的登录状态，可以开始使用。"
     elif trial_available:
-        next_step = "发来一枚机制币的正反面照片，核对上传范围后即可免登录试用识别；保存收藏等账户功能需要登录。"
+        next_step = "发来一枚机制币的照片就能免登录试用识别。只有一张时，可以直接试用或补拍另一面。保存收藏等账户功能需要登录。"
     else:
         next_step = "你可以先整理钱币照片，或登录后使用账号识别；当前 CLI 需要更新才能免登录试用。"
     report["initialization"] = {"ok": True, "apiBaseUrl": status["api_base_url"],
                                 "authenticated": authenticated}
     report["onboarding"] = {
         "message": "HeriBase 已安装并完成本地初始化。" + next_step,
-        "examples": ["识别这枚钱币，先让我核对要上传的两张照片。",
+        "examples": ["用 HeriBase 识别这枚钱币，先让我核对要上传的照片。",
                      "帮我整理这些钱币照片，先让我核对正反面。",
                      "识别这枚钱币，结果确认后再加入收藏。",
                      "查看我的真人鉴定进度。",

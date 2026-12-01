@@ -44,13 +44,25 @@ heribase api check --json
 
 ```bash
 heribase trial --help
-heribase trial upload --file <正面本地路径> --json
-heribase trial upload --file <反面本地路径> --json
-heribase trial identify --front-img <正面返回的fileUrl> --back-img <反面返回的fileUrl> --json
 ```
 
-- 用户核对要上传的正反面、图片发送到 HeriBase 和消耗匿名试用额度后，按已有授权执行。普通上传或账号识别的 URL 不能代替 trial 返回的 URL。成功响应为 `{"ok":true,"result":{"fileUrl":"https://..."}}`。每次上传一张 JPEG、PNG 或 WebP，最多 10 MiB、4,000 万像素。HEIC/HEIF 需要先提供或在本地转换成支持的格式，保留原照片。
-- 两面上传成功后，用各自 `result.fileUrl` 执行一次 `trial identify`，成功退出码为 0。某一面已成功时保留 URL，用户决定重试时只补失败的一面。两面未齐全时停止识别。
+只有一张时，让用户选直接试用或补另一面。选择直接试用且已授权上传后，执行一次上传，并把该次返回的同一个 `result.fileUrl` 传给两个参数：
+
+```bash
+heribase trial upload --file "<照片本地路径>" --json
+heribase trial identify --front-img "<同一个fileUrl>" --back-img "<同一个fileUrl>" --json
+```
+
+选择补图时，收到另一面后按双图流程执行。有正反面时，分别上传两张已授权的照片，再使用各自的 URL：
+
+```bash
+heribase trial upload --file "<正面本地路径>" --json
+heribase trial upload --file "<反面本地路径>" --json
+heribase trial identify --front-img "<正面返回的fileUrl>" --back-img "<反面返回的fileUrl>" --json
+```
+
+- 上传前向用户说明发送到 HeriBase 的具体照片和消耗匿名试用额度，已有同范围授权可继续。只使用 trial 返回的 URL。成功响应为 `{"ok":true,"result":{"fileUrl":"https://..."}}`。每次上传一张 JPEG、PNG 或 WebP，最多 10 MiB、4,000 万像素。HEIC/HEIF 需要先提供或在本地转换成支持的格式，保留原照片。
+- 双图流程须等两张都上传成功再识别。若一张上传失败，保留成功的 URL，用户选择重试时只补失败的一张。用户确认单图试用后才可使用同一个 URL，不能因双图上传失败自行切换。
 - 识别支持机制币，成功的 `result` 包含 `title`、`images`、`referenceImages`、`year`、`mintMark`、`price`、`attributes`、`obverseReverseInfo`。在当前对话展示真实字段，缺失信息明确标注。结果仅供试用展示，没有账号识别记录或收藏资产。不得据此编造 `identify_uri`、识别快照、收藏关联，或直接交给 `connector.py collect`。
 - 试用在前台同步执行，复用已配置的 API 地址和语言，无需登录、daemon 或本地任务 ID。不要附加 `--mode async`、`--batch-id`、`--candidate-id`，也不调用账号 `identify eligibility` 作为试用前置检查。先识别用户选定的一枚；多枚时明确范围，逐枚执行并在首次失败时停下。
 - 失败时退出码为 1，stdout 返回 `{"ok":false,"error":{...}}`。`TRIAL_RATE_LIMITED` 携带可用的 `httpStatus`、`businessCode`、`retryAfterSeconds`。`42901`/`42902` 分别是单 IP 的上传/识别限额，`42903`/`42904` 是全站上传/识别限额。按实际返回说明等待时间或提供登录入口，保留已完成的结果。

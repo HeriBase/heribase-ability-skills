@@ -44,7 +44,7 @@ For later Python commands, use the interpreter path returned by initialization. 
 
 ## 3. Start in chat or open the workbench
 
-For your first coin, attach a clear photo of each side and ask your agent to identify it with HeriBase. Review the photos before submitting them. The agent checks sign-in status outside the workbench and uses trial commands in chat when you are not signed in and trial is available. Trial results are for display. Sign in and complete account identification to save a collection entry. To start with a folder, ask your agent to pair the photos and show you the uncertain pairs.
+For your first coin, attach your photos and ask your agent to identify it with HeriBase. The agent checks sign-in status outside the workbench and uses trial commands in chat when you are not signed in and trial is available. If you send one photo, choose whether to try it now or add the other side. Review the photos before submitting them. Sign in and complete account identification to save a collection entry. To start with a folder, ask your agent to pair the photos and show you the uncertain pairs.
 
 Ask your agent to open the local workbench if you want to review the photos in a browser. Automatic sorting after upload in the workbench requires a signed-in [Codex CLI](https://developers.openai.com/codex/cli/). This is separate from your HeriBase sign-in. You can still start in chat with another compatible agent.
 

@@ -95,7 +95,7 @@ py -3 "<skills-dir>\heribase-cli\scripts\setup.py" --init
 
 CLI 已包含在 `heribase-cli/bin/heribase` 中，它是 JavaScript 文件。直接用 Node 启动，无需复制另一个 CLI，也无需修改全局 PATH。
 
-`--init` 已通过 CLI 初始化默认 API `https://api.heribase.com`，普通用户无需提供地址或执行 `configure`。未登录且 CLI 支持 trial 时，先在当前对话提供免登录试用，按 [试用命令参考](command-reference.md#免登录试用) 上传两面照片并识别。需要收藏等账户操作，或用户选择使用账号版时再引导登录。已有登录状态则直接继续账号流程。用户选择登录后，由 Agent 运行下列命令，浏览器认证由用户完成。
+`--init` 已通过 CLI 初始化默认 API `https://api.heribase.com`，普通用户无需提供地址或执行 `configure`。未登录且 CLI 支持 trial 时，先在当前对话提供免登录试用，按 [试用命令参考](command-reference.md#免登录试用) 使用一张或两张照片识别。需要收藏等账户操作，或用户选择使用账号版时再引导登录。已有登录状态则直接继续账号流程。用户选择登录后，由 Agent 运行下列命令，浏览器认证由用户完成。
 
 macOS/Linux：
 
@@ -125,7 +125,7 @@ node "$skillsDir\heribase-cli\bin\heribase" status --json
 
 > HeriBase 已安装并初始化完成！
 >
-> 发来一枚机制币的正反面照片，就可以先免登录试用识别。上传前我会和你核对图片及试用范围。
+> 发来一枚机制币的照片，就可以免登录试用识别。如果只有一张，你可以直接试用，也可以补拍另一面再识别。
 >
 > 你可以直接说“识别这枚钱币”，也可以让我先整理一批照片。
 >
