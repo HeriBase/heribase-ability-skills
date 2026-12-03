@@ -34,7 +34,7 @@ CLI Skill 本身绝不读取或修改 `~/.heribase` 中的文件。任务包例�
 
 ## 命令边界
 
-- 未登录试用在当前对话中使用 `trial upload` 和 `trial identify`。用户选择用单张照片直接试用时，上传一次，将同一 `result.fileUrl` 传给两个图片参数。双图使用各自的 URL。按命令参考核对上传授权和处理失败。成功后按 [试用识别结果展示](references/command-reference.md#试用识别结果展示) 展开钱币资料，过滤第三方链接。保存收藏须登录后经账号识别取得正式记录。
+- 未登录试用在当前对话中使用 `trial upload` 和 `trial identify`。用户选择用单张照片直接试用时，上传一次，将同一 `result.fileUrl` 传给两个图片参数。双图使用各自的 URL。按命令参考核对上传授权和处理失败。成功后按 [试用识别结果展示](references/command-reference.md#试用识别结果展示) 展示币种、目录规格、发行与设计、币面特征及参考价，过滤第三方链接，并提示游客结果不保存及登录后的保存和收藏方式。
 - 使用 `file upload` 将已获用户许可的本地图片上传；其 `fileUrl` 才能传给 `identify`。
 - `identify` 只接收正面和反面 URL，服务端同步识别后返回业务 `uri` 与只读资产关联结果。
 - `collection add`、`collection update`、`collection cancel` 都会变更服务器数据。任务工作流中只有在 `heribase-task-package` 已校验当前授权计划、payload 摘要、dataset revision、item version、审核决定和识别快照后才能调用；计划不存在、过期或不一致时必须拒绝。
